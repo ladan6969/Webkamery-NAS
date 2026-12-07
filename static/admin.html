@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Webkamery – správa</title>
+<style>
+:root{--bg:#f3f5f9;--karta:#fff;--txt:#1f2933;--sed:#616e7c;--linka:#e4e7eb;--modra:#2563eb;--modra2:#1d4ed8;--ok:#2e7d32;--pomala:#b26a00;--mrtva:#c62828;--nic:#8a94a3}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+header{background:linear-gradient(120deg,#1e3a8a,#2563eb 55%,#0ea5e9);color:#fff;padding:16px 20px 50px}
+.hl-in{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:1.35rem;margin:0;display:flex;align-items:center;gap:10px}h1 small{font-weight:400;font-size:.85rem;opacity:.85}
+header .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}header .btn:hover{background:rgba(255,255,255,.25)}
+#stavKontroly{color:#e0ecff;font-size:.85rem;margin-right:6px}
+main{padding:16px 20px;max-width:1400px;margin:0 auto}
+.btn{border:1px solid var(--linka);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:.9rem;color:inherit;text-decoration:none;display:inline-block}
+.btn:hover{border-color:#c5ccd6}.btn.hl{background:var(--modra);color:#fff;border-color:var(--modra)}.btn:disabled{opacity:.5;cursor:default}
+.karta{background:var(--karta);border-radius:12px;box-shadow:0 1px 4px rgba(15,23,42,.06);padding:14px 16px;margin-bottom:16px}
+/* přehled */
+.dlazdice{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:-50px 0 16px;position:relative}
+.dl{background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(15,23,42,.08);padding:12px 14px;cursor:pointer;border:2px solid transparent;transition:transform .1s}
+.dl:hover{transform:translateY(-2px)}.dl.akt{border-color:var(--modra)}
+.dl b{display:block;font-size:1.6rem;line-height:1.1}.dl span{color:var(--sed);font-size:.82rem}
+.dl.ok b{color:var(--ok)}.dl.pomala b{color:var(--pomala)}.dl.mrtva b{color:var(--mrtva)}.dl.skryta b{color:#7c3aed}.dl.zmena b{color:#0e7490}.dl.vypnute b{color:var(--nic)}.dl.obl b{color:#d97706}
+.hvezda{position:absolute;z-index:2;bottom:7px;left:7px;font-size:1.25rem;line-height:1;cursor:pointer;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);background:none;border:0;padding:0}
+.hvezda.on{color:#fbbf24}
+.varovani{border-left:4px solid var(--pomala);background:#fff8e1}.varovani ul{margin:6px 0 0;padding-left:20px}.varovani li{margin:3px 0}
+details.odkazy summary{cursor:pointer;font-weight:600;list-style:none}details.odkazy summary::before{content:"📋 "}
+.odk{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}.odk span{min-width:230px;color:var(--sed)}
+.odk code{flex:1;min-width:200px;background:#f1f5f9;border-radius:6px;padding:5px 8px;font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* filtry */
+.filtry{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.filtry select,.filtry input{padding:7px 8px;border:1px solid #cbd2d9;border-radius:8px;font:inherit;max-width:240px;background:#fff}
+.prepinac{margin-left:auto;display:flex;border:1px solid #cbd2d9;border-radius:8px;overflow:hidden}.prepinac button{border:0;background:#fff;padding:7px 11px;cursor:pointer;font-size:.9rem}
+.prepinac button.akt{background:var(--modra);color:#fff}
+/* mřížka */
+.nadpis-skup{font-weight:700;color:#3730a3;margin:18px 2px 8px;font-size:.95rem}.nadpis-skup span{color:var(--sed);font-weight:400}
+.mriz{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.kam{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(15,23,42,.08);display:flex;flex-direction:column}
+.kam.vyp{opacity:.5}
+.obr{position:relative;aspect-ratio:16/9;background:#cfd8dc center/cover no-repeat;cursor:pointer}
+.obr::after{content:"▶";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2.2rem;color:#fff;opacity:0;background:rgba(15,23,42,.35);transition:opacity .15s}
+.obr:hover::after{opacity:1}.obr::after{pointer-events:none}.tecka,.stitky{z-index:1}
+.tecka{position:absolute;top:8px;left:8px;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.tecka.ok{background:var(--ok)}.tecka.pomalá{background:var(--pomala)}.tecka.mrtvá{background:var(--mrtva)}.tecka.nic{background:var(--nic)}.tecka.skryta{background:#7c3aed}.tecka.vyp{background:#cbd2d9}
+.stitky{position:absolute;top:7px;right:7px;display:flex;gap:4px}
+.st-k{font-size:.7rem;font-weight:700;padding:2px 6px;border-radius:5px;color:#fff;background:rgba(15,23,42,.65)}
+.typ-ytkanal,.typ-ytdlp{background:#dc2626}.typ-skyline{background:#2563eb}.typ-feratel,.typ-holidayinfo{background:#16a34a}.typ-mjpeg,.typ-ipcamlive{background:#9333ea}.typ-direct,.typ-regex,.typ-auto{background:#475569}.typ-snimek{background:#0891b2}.typ-rtsp{background:#b45309}
+.popis{padding:9px 11px 6px;flex:1}.popis b{display:block;line-height:1.25}.popis .sed{margin-top:3px}
+.lista{display:flex;gap:2px;padding:4px 6px 8px;border-top:1px solid var(--linka)}.lista button{border:0;background:none;cursor:pointer;padding:5px 7px;border-radius:6px;font-size:.95rem}
+.lista button:hover{background:#f1f5f9}
+/* tabulka */
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--linka);vertical-align:middle}
+th{color:var(--sed);font-weight:600;font-size:.8rem;text-transform:uppercase}
+img.nah{width:120px;height:68px;object-fit:cover;border-radius:6px;background:#cfd8dc;display:block;cursor:pointer}
+tr.skupina td{background:#eef2ff;font-weight:600;color:#3730a3;padding:6px 8px}
+.st{font-weight:600}.st.ok{color:var(--ok)}.st.pomalá{color:var(--pomala)}.st.mrtvá{color:var(--mrtva)}.st.nic{color:var(--sed)}
+.sed{color:var(--sed);font-size:.82rem}.vyp{opacity:.45}.akce .btn{padding:4px 8px;margin:2px}
+.strana{padding:4px 10px}.strana.akt{background:var(--modra);color:#fff;border-color:var(--modra)}
+/* formulář */
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--sed)}
+.form input,.form select,.form textarea{padding:8px;border:1px solid #cbd2d9;border-radius:8px;font:inherit;color:var(--txt)}
+.form .siroke{grid-column:1/-1}#vysl{margin-top:12px}#vysl img{max-width:320px;border-radius:8px;display:block;margin-top:8px}
+/* přehrávač */
+#prehr{position:fixed;inset:0;background:rgba(15,23,42,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#prehr .okno{background:#fff;border-radius:14px;overflow:hidden;width:min(1100px,100%);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#prehr .hl2{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px}
+#prehr video,#prehr img{width:100%;aspect-ratio:16/9;background:#000;display:block;object-fit:contain}
+#prehrStav{font-size:.82rem;color:var(--sed);padding:8px 14px}
+@media (max-width:800px){.skryt-m{display:none}.prepinac{margin-left:0}main{padding:14px 12px}header{padding:14px 12px 46px}
+  .dlazdice{grid-template-columns:repeat(3,1fr);gap:8px;margin-top:-46px}.dl{padding:8px 10px}.dl b{font-size:1.25rem}.dl span{font-size:.74rem}}
+</style></head><body>
+<header><div class="hl-in"><h1>📷 Webkamery <small id="podtitul"></small></h1>
+<div><span id="stavKontroly"></span>
+<button class="btn" id="zastavitKontrolu" style="display:none" onclick="zastavitKontrolu()">⏹ Zastavit kontrolu</button>
+<button class="btn" onclick="kontrola()">▶ Spustit kontrolu všech</button>
+<button class="btn" onclick="novaKamera()">＋ Přidat kameru</button>
+<a class="btn" href="logout">Odhlásit</a></div></div></header>
+<main>
+<div class="dlazdice" id="dlazdice"></div>
+<div class="karta varovani" id="varovani" style="display:none"></div>
+<details class="karta odkazy"><summary>Odkazy pro přehrávače</summary><div id="odkazy"></div></details>
+
+<div class="karta" id="formKarta" style="display:none">
+<h3 id="formNadpis" style="margin:0 0 10px">Kamera</h3>
+<div class="form">
+<label class="siroke">Zdroj – vložte odkaz na kameru (stránka, YouTube, holidayinfo, m3u8, rtsp://…), zbytek se vyplní sám<span style="display:flex;gap:6px"><input id="f_source" placeholder="https://holidayinfo.cz/cs/camera/svpetr" style="flex:1"><button type="button" class="btn" onclick="rozpoznat(true)" title="Zjistit z odkazu typ, název a ID">🪄 Rozpoznat</button></span><span id="f_kamery"></span></label>
+<label>ID (a-z, 0-9, -)<input id="f_id" placeholder="pula"></label>
+<label>Název<input id="f_name" placeholder="Pula – přístav"></label>
+<label>Skupina (jen bez země)<input id="f_group" placeholder="Ostatní"></label>
+<label>Země (podle ní kategorie v playlistu)<select id="f_country"></select></label>
+<label>Kategorie<input id="f_category" placeholder="moře"></label>
+<label>Typ<select id="f_type"><option>auto</option><option>rtsp</option><option>direct</option><option>ytdlp</option><option>ytkanal</option><option>skyline</option><option>feratel</option><option>holidayinfo</option><option>ipcamlive</option><option>mjpeg</option><option>regex</option><option>snimek</option></select></label>
+<label>Název přenosu (ytkanal: kanál + text z názvu, re:… = regex)<input id="f_match" placeholder="Times Square"></label>
+<label>Mód<select id="f_mode"><option>auto</option><option>redirect</option><option>proxy</option></select></label>
+<label title="Jen pro kamery, které dávají obrázek (holidayinfo bez videa, ČHMÚ, snímky)">Zobrazení snímku<select id="f_zobrazeni"><option value="auto">automaticky</option><option value="animace">animace – posun a přiblížení</option><option value="casosber">časosběr</option><option value="stojici">stojící obraz</option></select></label>
+<label title="YT_4K_V1: YouTube přenos ve 4K (VP9) jako MP4 – Kodi i přehrávač tady. Potřebuje instalaci yt4k a přehrávač s VP9 4K; když 4K nejde, hraje běžně do 1080p.">4K (YouTube)<select id="f_uhd"><option value="">ne – běžně do 1080p</option><option value="1">ano – 4K, když to přenos má</option></select></label>
+<label title="RTSP_PRIMO_V1: Kodi, Enigma2 a VLC dostanou v playlistu rovnou adresu rtsp:// – hraje plynuleji než přes službu, ale adresa i s heslem kamery je v playlistu. Přehrávač ve správě jde vždy přes službu.">RTSP v Kodi / E2 / VLC<select id="f_rtsp_primo"><option value="1">napřímo – plynulejší</option><option value="">přes službu (ffmpeg)</option></select></label>
+<label>Regex (jen typ regex)<input id="f_regex" placeholder="výchozí: …\.m3u8…"></label>
+<label class="siroke">Hlavičky (JSON, např. {"Referer":"https://…"})<textarea id="f_headers" rows="2">{}</textarea></label>
+</div>
+<div style="margin-top:12px"><button class="btn" id="btnTest" onclick="otestovat()">🔎 Otestovat</button>
+<button class="btn hl" onclick="ulozit()">💾 Uložit</button> <button class="btn" onclick="zavrit()">Zavřít</button></div>
+<div id="vysl"></div></div>
+
+<div class="karta filtry">
+<select id="fStav" onchange="vykresli(1)"><option value="ok">Stav: funkční (OK + pomalé)</option><option value="">Stav: vše</option>
+  <option value="mrtvá">nefunkční</option><option value="nic">neověřené</option><option value="skryta">skryté (3× v řadě)</option><option value="zmena">samo přepnuté</option><option value="dup">duplicitní stream</option><option value="oblibene">⭐ oblíbené</option><option value="vyp">vypnuté</option></select>
+<select id="fKat" onchange="vykresli(1)"></select>
+<select id="fZeme" onchange="vykresli(1)"></select>
+<select id="fTema" onchange="vykresli(1)"></select>
+<select id="fTyp" onchange="vykresli(1)"></select>
+<select id="fKval" onchange="vykresli(1)" title="Rozlišení z poslední kontroly kamery"></select>
+<input id="fHledat" placeholder="Hledat v názvu…" oninput="clearTimeout(window._ht);window._ht=setTimeout(()=>vykresli(1),250)">
+<span id="fPocet" class="sed"></span>
+<div class="prepinac"><button id="vMriz" onclick="pohled('mriz')" title="Mřížka náhledů">🔲 Mřížka</button><button id="vTab" onclick="pohled('tab')" title="Tabulka">☰ Tabulka</button></div>
+</div>
+<div id="mrizBox"></div>
+<div class="karta" id="tabBox"><table><thead><tr><th>Náhled</th><th>Název</th><th class="skryt-m">Země / kategorie</th><th>Typ / mód</th><th>Stav</th><th class="skryt-m">Poslední úspěch</th><th class="skryt-m">Rozlišení</th><th>Akce</th></tr></thead>
+<tbody id="tab"></tbody></table></div>
+<div id="strany" style="margin:10px 0 30px;display:flex;gap:6px;flex-wrap:wrap"></div>
+</main>
+
+<div id="prehr" onclick="if(event.target===this)zavritPrehr()"><div class="okno">
+<div class="hl2"><b id="prehrNazev"></b><button class="btn" onclick="zavritPrehr()">✕ Zavřít</button></div>
+<div id="prehrObraz"></div><div id="prehrStav"></div></div></div>
+
+<script>
+let D = {}, puvodni = null, KL = '', POHLED = 'mriz';
+try { POHLED = localStorage.getItem('webcams_pohled') || 'mriz'; } catch (e) {}
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(cesta, opt = {}) {
+  const r = await fetch('api/' + cesta, Object.assign({headers: {'Content-Type': 'application/json'}}, opt));
+  if (r.status === 401) { location.href = 'login'; throw 0; }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || d.error || ('HTTP ' + r.status));
+  return d;
+}
+const vlajka = cc => cc && /^[A-Za-z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc.toUpperCase()].map(c => 127397 + c.charCodeAt(0))) : '🌐';
+const zemeN = c => c.country ? (D.zeme[c.country.toUpperCase()] || c.country) : '';
+const vyska = s => { const m = /x(\d+)/.exec(s.resolution || ''); if (!m) return ''; const h = +m[1]; return h >= 2000 ? '4K' : h >= 1400 ? '1440p' : h >= 1000 ? '1080p' : h >= 700 ? '720p' : h + 'p'; };
+const KVALITY = ['4K', '1440p', '1080p', '720p', 'nižší', 'nezjištěno'];
+const kvalita = s => { const v = vyska(s); return !v || v === '0p' ? 'nezjištěno' : KVALITY.includes(v) ? v : 'nižší'; };
+const typN = t => ({ytkanal: 'YouTube', ytdlp: 'YouTube', skyline: 'Skyline', feratel: 'Feratel', holidayinfo: 'Holidayinfo', mjpeg: 'MJPEG', ipcamlive: 'IPCam', direct: 'm3u8', regex: 'web', snimek: 'snímek', rtsp: 'RTSP', auto: 'auto'}[t] || t);
+const nahled = c => `../thumb/${encodeURIComponent(c.id)}.jpg?k=${encodeURIComponent(KL)}&t=${Date.now() / 3600000 | 0}`;
+
+async function nacti() {
+  D = await api('cams');
+  KL = Object.keys(D.odkazy).length ? new URL(D.odkazy.EPG).searchParams.get('k') : '';
+  const sel = document.getElementById('f_country');
+  if (!sel.options.length) sel.innerHTML = '<option value="">— bez země —</option>' +
+    Object.entries(D.zeme).sort((a, b) => a[1].localeCompare(b[1], 'cs')).map(([k, n]) => `<option value="${k}">${esc(n)} (${k})</option>`).join('');
+  document.getElementById('odkazy').innerHTML = Object.entries(D.odkazy).map(([n, u], i) =>
+    `<div class="odk"><span>${esc(n)}</span><code title="${esc(u)}">${esc(u)}</code><button class="btn" onclick="kopiruj(${i},this)">Kopírovat</button></div>`).join('');
+  const k = D.kontrola;
+  document.getElementById('stavKontroly').textContent = k.active ? `kontrola ${k.zastavit ? 'se zastavuje' : 'běží'} ${k.done}/${k.total} · ` :
+    (D.last_check ? 'poslední kontrola ' + D.last_check + ' · ' : '');
+  const stop = document.getElementById('zastavitKontrolu');
+  stop.style.display = k.active ? '' : 'none';
+  stop.disabled = !!k.zastavit;
+  document.getElementById('podtitul').textContent = D.cams.length + ' kamer';
+  dlazdice(); varovani(); naplnFiltry(); pohled(POHLED, true);
+  vykresli(window._strana || 1);
+  if (k.active) setTimeout(nacti, 4000);
+}
+function kopiruj(i, b) {
+  const u = Object.values(D.odkazy)[i];
+  (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => { b.textContent = '✔ Zkopírováno'; setTimeout(() => b.textContent = 'Kopírovat', 1500); },
+    () => prompt('Zkopíruj odkaz:', u));
+}
+const stavKamery = c => { const s = D.state[c.id] || {};
+  if (!c.enabled) return 'vyp'; if ((s.fail_streak || 0) >= D.dead_after) return 'skryta'; return s.status || 'nic'; };
+function dlazdice() {
+  const n = {}; D.cams.forEach(c => { const s = stavKamery(c); n[s] = (n[s] || 0) + 1; });
+  const zm = Object.keys(D.zmeny || {}).length;
+  const d = [['', 'všechny', D.cams.length, ''], ['ok', 'funkční', (n.ok || 0) + (n['pomalá'] || 0), 'ok'], ['mrtvá', 'nefunkční', n['mrtvá'] || 0, 'mrtva'],
+             ['skryta', 'skryté', n.skryta || 0, 'skryta'], ['zmena', 'samo přepnuté', zm, 'zmena'], ['oblibene', '⭐ oblíbené', D.cams.filter(c => c.oblibena).length, 'obl'], ['nic', 'neověřené', n.nic || 0, ''], ['vyp', 'vypnuté', n.vyp || 0, 'vypnute']];
+  const akt = document.getElementById('fStav').value;
+  document.getElementById('dlazdice').innerHTML = d.map(([f, popis, pocet, tr]) =>
+    `<div class="dl ${tr}${akt === f ? ' akt' : ''}" onclick="filtrStav('${f}')"><b>${pocet}</b><span>${popis}</span></div>`).join('');
+}
+function filtrStav(f) { document.getElementById('fStav').value = f; vykresli(1); }
+let DUP = {};
+function varovani() {
+  DUP = {}; (D.duplicity || []).forEach((sk, i) => sk.forEach(id => DUP[id] = i));
+  const skryte = D.cams.filter(c => c.enabled && ((D.state[c.id] || {}).fail_streak || 0) >= D.dead_after);
+  const jm = Object.fromEntries(D.cams.map(c => [c.id, c.name]));
+  const zm = Object.entries(D.zmeny || {});
+  let h = '';
+  if (skryte.length) h += `<div>⚠ <b>${skryte.length} kamer je skrytých</b> – ${D.dead_after} dny v řadě nejdou, v playlistu nejsou.
+    <button class="btn" onclick="filtrStav('skryta')">Ukázat je</button></div>`;
+  if (zm.length) h += `<div style="margin-top:8px">↻ <b>${zm.length} kamer se samo přepnulo na jiný přenos</b> (od spuštění služby) – zkontroluj je a uprav zdroj na kanál (typ ytkanal).
+    <button class="btn" onclick="skrytZmeny()" title="Skrýt všechna upozornění na přepnutí (objeví se znovu, až se kamera přepne příště)">Skrýt</button><ul>` +
+    zm.map(([id, z]) => `<li><b>${esc(jm[id] || id)}</b> – ${esc(z.proc)} ${esc(z.kdy)}, hraje „${esc(z.nazev)}“ · <a href="${esc(z.kanal)}" target="_blank">kanál</a>
+      · <a href="#" onclick="skrytZmeny('${esc(id)}');return false" title="Vyřízeno – skrýt">✕ skrýt</a></li>`).join('') + '</ul></div>';
+  const dup = D.duplicity || [];
+  if (dup.length) h += `<div style="margin-top:8px">⧉ <b>${dup.length}× stejný stream u víc kamer</b> (${dup.reduce((n, sk) => n + sk.length - 1, 0)} navíc) – v TV se stejná kamera ukáže víckrát, nadbytečnou smaž nebo vypni.
+    <button class="btn" onclick="filtrStav('dup')">Ukázat je</button><ul>` +
+    dup.slice(0, 8).map(sk => '<li>' + sk.map(id => `<a href="#" onclick="uprav('${esc(id)}');return false">${esc(jm[id] || id)}</a> <span class="sed">(${esc(id)})</span>`).join(' = ') + '</li>').join('') +
+    (dup.length > 8 ? `<li class="sed">… a dalších ${dup.length - 8}</li>` : '') + '</ul></div>';
+  const el = document.getElementById('varovani');
+  el.innerHTML = h; el.style.display = h ? '' : 'none';
+}
+function moznosti(id, popis, hodnoty) {
+  const el = document.getElementById(id), byla = el.value;
+  const n = {}; hodnoty.forEach(h => n[h] = (n[h] || 0) + 1);
+  el.innerHTML = `<option value="">${popis}: vše</option>` + Object.keys(n).sort((a, b) => a.localeCompare(b, 'cs'))
+    .map(h => `<option value="${esc(h)}">${esc(h || '—')} (${n[h]})</option>`).join('');
+  if (byla && n[byla] !== undefined) el.value = byla;
+}
+function naplnFiltry() {
+  moznosti('fKat', 'Kategorie', D.cams.map(c => c._kat));
+  moznosti('fZeme', 'Země', D.cams.map(zemeN));
+  moznosti('fTema', 'Zaměření', D.cams.map(c => c._tema));
+  moznosti('fTyp', 'Typ', D.cams.map(c => c.type));
+  const el = document.getElementById('fKval'), byla = el.value, n = {};
+  D.cams.forEach(c => { const k = kvalita(D.state[c.id] || {}); n[k] = (n[k] || 0) + 1; });
+  el.innerHTML = '<option value="">Kvalita: vše</option>' + KVALITY.filter(k => n[k]).map(k => `<option value="${k}">${k} (${n[k]})</option>`).join('');
+  if (byla && n[byla]) el.value = byla;
+}
+function pohled(p, tiše) {
+  POHLED = p === 'tab' ? 'tab' : 'mriz';
+  try { localStorage.setItem('webcams_pohled', POHLED); } catch (e) {}
+  document.getElementById('vMriz').classList.toggle('akt', POHLED === 'mriz');
+  document.getElementById('vTab').classList.toggle('akt', POHLED === 'tab');
+  document.getElementById('mrizBox').style.display = POHLED === 'mriz' ? '' : 'none';
+  document.getElementById('tabBox').style.display = POHLED === 'tab' ? '' : 'none';
+  if (!tiše) vykresli(window._strana || 1);
+}
+function karta(c) {
+  const s = D.state[c.id] || {}, st = stavKamery(c), v = vyska(s), id = esc(c.id);
+  const stTxt = {ok: 'funkční', 'pomalá': 'pomalá', 'mrtvá': 'nejde', nic: 'neověřeno', skryta: 'skrytá', vyp: 'vypnutá'}[st] || st;
+  return `<div class="kam${c.enabled ? '' : ' vyp'}">
+    <div class="obr" style="background-image:url('${nahled(c)}')" onclick="prehrat('${id}')" title="Přehrát">
+      <span class="tecka ${esc(st)}" title="${esc(stTxt)}"></span>
+      <button class="hvezda${c.oblibena ? ' on' : ''}" title="${c.oblibena ? 'Odebrat z oblíbených' : 'Přidat do oblíbených (skupina ⭐ Oblíbené nahoře v playlistu)'}" onclick="event.stopPropagation();oblibena('${id}')">${c.oblibena ? '★' : '☆'}</button>
+      <span class="stitky">${c.uhd ? '<span class="st-k" title="4K z YouTube (YT_4K_V1)">4K</span>' : ''}${v ? `<span class="st-k">${v}</span>` : ''}<span class="st-k typ-${esc(c.type === 'auto' ? (s.type_used || 'auto') : c.type)}">${esc(typN(c.type === 'auto' ? (s.type_used || 'auto') : c.type))}</span></span></div>
+    <div class="popis"><b>${vlajka(c.country)} ${esc(c.name)}</b>
+      <div class="sed">${esc(stTxt)}${s.fail_streak ? ' · neúspěch ' + s.fail_streak + '×' : ''}${D.zmeny && D.zmeny[c.id] ? ' · ↻ samo přepnuto' : ''}${s.last_ok ? ' · OK ' + esc(s.last_ok.slice(5, 16)) : ''}</div>
+      ${s.error && st !== 'ok' ? `<div class="sed" title="${esc(s.error)}">${esc(s.error.slice(0, 70))}</div>` : ''}</div>
+    <div class="lista"><button title="Přehrát" onclick="prehrat('${id}')">▶</button><button title="Upravit" onclick="uprav('${id}')">✏️</button>
+      <button title="Otestovat teď" onclick="kontrola('${id}')">🔎</button><a class="btn" style="border:0;padding:5px 7px" title="Zdroj" href="${esc(c.source)}" target="_blank">🔗</a>
+      <button title="${c.enabled ? 'Vypnout' : 'Zapnout'}" onclick="prepni('${id}')">${c.enabled ? '🚫' : '✅'}</button><button title="Smazat" onclick="smaz('${id}')" style="margin-left:auto">🗑</button></div></div>`;
+}
+function radek(c) {
+  const s = D.state[c.id] || {}, st = s.status || 'nic';
+  const skryta = (s.fail_streak || 0) >= D.dead_after;
+  return `<tr class="${c.enabled ? '' : 'vyp'}">
+      <td><img class="nah" src="${nahled(c)}" loading="lazy" onclick="prehrat('${esc(c.id)}')" title="Přehrát"></td>
+      <td><b>${vlajka(c.country)} ${esc(c.name)}</b><div class="sed">${esc(c.id)} · <a href="${esc(c.source)}" target="_blank">zdroj</a></div></td>
+      <td class="skryt-m">${esc(zemeN(c) || '—')}<div class="sed">${esc([c._tema, c.group !== 'Ostatní' ? c.group : ''].filter(Boolean).join(' · '))}</div></td>
+      <td>${esc(c.type === 'auto' ? 'auto → ' + (s.type_used || '?') : c.type)}<div class="sed">${esc(c.mode)}${s.force_proxy && c.mode === 'auto' ? ' → proxy' : ''}${Object.keys(c.headers || {}).length ? ' · hlavičky' : ''}${D.cache[c.id] ? ' · v cache ' + Math.round(D.cache[c.id].zbyva_s / 60) + ' min' : ''}</div></td>
+      <td><span class="st ${esc(st)}">${st === 'nic' ? 'neověřeno' : esc(st)}</span>${skryta ? '<div class="sed">skrytá (' + s.fail_streak + '× v řadě)</div>' : (s.fail_streak ? '<div class="sed">neúspěch ' + s.fail_streak + '×</div>' : '')}
+        ${s.error ? '<div class="sed" title="' + esc(s.error) + '">' + esc(s.error.slice(0, 60)) + '</div>' : ''}${c.note ? '<div class="sed">' + esc(c.note.slice(0, 70)) + '</div>' : ''}</td>
+      <td class="skryt-m">${esc(s.last_ok || '—')}</td>
+      <td class="skryt-m">${esc(vyska(s) || s.resolution || '—')}${s.fps ? ' · ' + s.fps + ' fps' : ''}${s.codec ? '<div class="sed">' + esc(s.codec) + '</div>' : ''}</td>
+      <td class="akce"><button class="btn" title="Oblíbená" onclick="oblibena('${esc(c.id)}')" style="color:${c.oblibena ? '#d97706' : 'inherit'}">${c.oblibena ? '★' : '☆'}</button><button class="btn" onclick="prehrat('${esc(c.id)}')">▶</button><button class="btn" onclick="uprav('${esc(c.id)}')">✏️</button>
+        <button class="btn" title="Otestovat teď" onclick="kontrola('${esc(c.id)}')">🔎</button>
+        <button class="btn" onclick="prepni('${esc(c.id)}')">${c.enabled ? 'Vypnout' : 'Zapnout'}</button>
+        <button class="btn" onclick="smaz('${esc(c.id)}')">🗑</button></td></tr>`;
+}
+function vykresli(strana) {
+  window._strana = strana;
+  const f = id => document.getElementById(id).value, q = f('fHledat').toLowerCase();
+  const NA_STRANU = POHLED === 'mriz' ? 60 : 100;
+  const vys = D.cams.filter(c => {
+    const st = stavKamery(c);
+    if (f('fStav') === 'dup') { if (DUP[c.id] === undefined) return false; } else
+    if (f('fStav') === 'ok' ? !(st === 'ok' || st === 'pomalá') : f('fStav') === 'zmena' ? !(D.zmeny && D.zmeny[c.id]) : f('fStav') === 'oblibene' ? !c.oblibena : (f('fStav') && st !== f('fStav'))) return false;
+    if (f('fKat') && c._kat !== f('fKat')) return false;
+    if (f('fZeme') && zemeN(c) !== f('fZeme')) return false;
+    if (f('fTema') && c._tema !== f('fTema')) return false;
+    if (f('fTyp') && c.type !== f('fTyp')) return false;
+    if (f('fKval') && kvalita(D.state[c.id] || {}) !== f('fKval')) return false;
+    if (q && !(c.name + ' ' + c.id).toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a, b) => f('fStav') === 'dup' ? DUP[a.id] - DUP[b.id] || a.id.localeCompare(b.id) : (a._kat.startsWith('Česko') ? 0 : 1) - (b._kat.startsWith('Česko') ? 0 : 1) ||
+                    (a._kat + '\u0000' + a.name).localeCompare(b._kat + '\u0000' + b.name, 'cs'));
+  const stran = Math.max(1, Math.ceil(vys.length / NA_STRANU)); strana = Math.min(strana, stran);
+  const cast = vys.slice((strana - 1) * NA_STRANU, strana * NA_STRANU);
+  const nKat = {}; vys.forEach(c => nKat[c._kat] = (nKat[c._kat] || 0) + 1);
+  let posl = null, html = '';
+  if (POHLED === 'mriz') {
+    for (const c of cast) {
+      if (c._kat !== posl) { html += (posl === null ? '' : '</div>') + `<div class="nadpis-skup">${esc(c._kat)} <span>(${nKat[c._kat]})</span></div><div class="mriz">`; posl = c._kat; }
+      html += karta(c);
+    }
+    document.getElementById('mrizBox').innerHTML = html ? html + '</div>' : '<div class="karta sed">Nic neodpovídá filtru.</div>';
+  } else {
+    for (const c of cast) {
+      if (c._kat !== posl) { posl = c._kat; html += `<tr class="skupina"><td colspan="8">${esc(posl)} <span class="sed">(${nKat[posl]})</span></td></tr>`; }
+      html += radek(c);
+    }
+    document.getElementById('tab').innerHTML = html || '<tr><td colspan="8" class="sed">Nic neodpovídá filtru.</td></tr>';
+  }
+  document.getElementById('fPocet').textContent = `zobrazeno ${vys.length} z ${D.cams.length}`;
+  dlazdice();
+  let p = '';
+  if (stran > 1) for (let i = 1; i <= stran; i++)
+    if (i <= 3 || i > stran - 3 || Math.abs(i - strana) <= 2) p += `<button class="btn strana${i === strana ? ' akt' : ''}" onclick="vykresli(${i});scrollTo(0,0)">${i}</button>`;
+    else if (!p.endsWith('… ')) p += '… ';
+  document.getElementById('strany').innerHTML = p;
+}
+
+// ── přehrávač: /cam/{id}?client=web = vše přes službu (stejný klíč jako playlisty) ──
+let HLS = null, hlsNacitani = null;
+function nactiHls() {
+  if (window.Hls) return Promise.resolve();
+  return hlsNacitani || (hlsNacitani = new Promise((ok, chyba) => {
+    const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js';
+    s.onload = ok; s.onerror = () => { hlsNacitani = null; chyba(new Error('přehrávač hls.js se nenačetl')); }; document.head.appendChild(s);
+  }));
+}
+async function prehrat(id) {
+  const c = D.cams.find(x => x.id === id), s = D.state[id] || {};
+  const url = `../cam/${encodeURIComponent(id)}?client=web&k=${encodeURIComponent(KL)}`;
+  const box = document.getElementById('prehrObraz'), stav = document.getElementById('prehrStav');
+  document.getElementById('prehrNazev').textContent = vlajka(c.country) + ' ' + c.name;
+  document.getElementById('prehr').style.display = 'flex';
+  stav.textContent = 'Načítám… první spuštění může trvat i desítky sekund (zjištění adresy).';
+  if (c.type === 'mjpeg' || s.type_used === 'mjpeg') {
+    box.innerHTML = `<img src="${url}" alt="" onload="document.getElementById('prehrStav').textContent='MJPEG – živý obraz'" onerror="document.getElementById('prehrStav').textContent='Kamera teď nejde načíst.'">`;
+    return;
+  }
+  box.innerHTML = '<video controls autoplay muted playsinline></video>';
+  const v = box.querySelector('video');
+  if (c.uhd) {                 // YT_4K_V1: fragmentované MP4 (VP9 4K); když nejde, běžné HLS
+    stav.textContent = 'Načítám 4K… první spuštění trvá asi 15–30 s.';
+    const hraje4k = () => stav.textContent = `Hraje 4K${v.videoHeight ? ' · ' + v.videoWidth + '×' + v.videoHeight : ''} · zvuk je ztlumený, zapneš ho v přehrávači`;
+    v.addEventListener('playing', hraje4k, {once: true});
+    v.addEventListener('error', () => { stav.textContent = '4K nejde, zkouším běžnou kvalitu…'; prehratHls(c, id, url, box, stav); }, {once: true});
+    v.src = `../cam4k/${encodeURIComponent(id)}?client=web&k=${encodeURIComponent(KL)}`;
+    return;
+  }
+  prehratHls(c, id, url, box, stav);
+}
+async function prehratHls(c, id, url, box, stav) {
+  box.innerHTML = '<video controls autoplay muted playsinline></video>';
+  const v = box.querySelector('video');
+  const hraje = () => stav.textContent = `Hraje${v.videoHeight ? ' · ' + v.videoWidth + '×' + v.videoHeight : ''} · zvuk je ztlumený, zapneš ho v přehrávači`;
+  let posledni = 0;
+  v.addEventListener('playing', hraje);
+  v.addEventListener('timeupdate', () => { if (v.videoHeight !== posledni) { posledni = v.videoHeight; hraje(); } });   // kvalita se během prvních sekund zvedá
+  try {
+    if (v.canPlayType('application/vnd.apple.mpegurl') && !window.MediaSource) { v.src = url; return; }   // Safari na iPhonu
+    await nactiHls();
+    if (!Hls.isSupported()) { v.src = url; return; }
+    // RTSP_PRIMO_V1: RTSP (Wi-Fi kamery) s větší rezervou – hraje ~8 s za živým koncem, výkyvy sítě nepřeruší obraz
+    const rez = (c.type === 'rtsp' || /^rtsps?:/i.test(c.source || '')) ? {liveSyncDurationCount: 4, liveMaxLatencyDurationCount: 9, maxBufferHole: 1, maxLiveSyncPlaybackRate: 1} : {};
+    HLS = new Hls(Object.assign({lowLatencyMode: false, capLevelToPlayerSize: false}, rez));
+    HLS.on(Hls.Events.MANIFEST_PARSED, (e, d) => { HLS.startLevel = d.levels.length - 1; });   // náhled hned v nejvyšší kvalitě, níž jen při pomalé lince
+    HLS.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) stav.textContent = 'Kamera teď nejde přehrát (' + (d.response && d.response.code ? 'HTTP ' + d.response.code : d.details) + ').'; });
+    HLS.loadSource(url); HLS.attachMedia(v);
+  } catch (e) { stav.textContent = e.message || e; }
+}
+function zavritPrehr() {
+  if (HLS) { HLS.destroy(); HLS = null; }
+  const v = document.querySelector('#prehrObraz video'); if (v) { v.removeAttribute('src'); v.load(); }   // 4K: ukončit stahování MP4
+  document.getElementById('prehrObraz').innerHTML = '';
+  document.getElementById('prehr').style.display = 'none';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') zavritPrehr(); });
+
+const pole = ['source', 'id', 'name', 'group', 'country', 'category', 'type', 'mode', 'regex', 'match', 'zobrazeni'];
+function vyplnit(c) {
+  pole.forEach(p => document.getElementById('f_' + p).value = c[p] ?? (p === 'type' || p === 'mode' || p === 'zobrazeni' ? 'auto' : ''));
+  document.getElementById('f_headers').value = JSON.stringify(c.headers || {});
+  document.getElementById('f_uhd').value = c.uhd ? '1' : '';
+  document.getElementById('f_rtsp_primo').value = c.rtsp_primo === false ? '' : '1';
+  document.getElementById('vysl').innerHTML = '';
+  document.getElementById('formKarta').style.display = '';
+  document.getElementById('formKarta').scrollIntoView({behavior: 'smooth'});
+}
+function novaKamera() { puvodni = null; document.getElementById('formNadpis').textContent = 'Nová kamera'; vyplnit({group: 'Ostatní'}); }
+function uprav(id) { const c = D.cams.find(x => x.id === id); puvodni = id; document.getElementById('formNadpis').textContent = 'Upravit: ' + c.name; vyplnit(c); }
+function zavrit() { document.getElementById('formKarta').style.display = 'none'; }
+function formData() {
+  const d = {}; pole.forEach(p => d[p] = document.getElementById('f_' + p).value.trim());
+  try { d.headers = JSON.parse(document.getElementById('f_headers').value || '{}'); } catch (e) { throw new Error('Hlavičky nejsou platný JSON'); }
+  d.uhd = document.getElementById('f_uhd').value === '1';
+  d.rtsp_primo = document.getElementById('f_rtsp_primo').value === '1';
+  d.enabled = puvodni ? (D.cams.find(x => x.id === puvodni) || {}).enabled !== false : true;
+  return d;
+}
+async function otestovat() {
+  const v = document.getElementById('vysl'), b = document.getElementById('btnTest');
+  try {
+    const d = formData(); if (!d.id) d.id = 'test';
+    b.disabled = true; v.innerHTML = '<span class="sed">Testuji (resolve, živost, ffprobe, náhled) – až 1 min…</span>';
+    d.puvodni_id = puvodni;
+    const r = await api('test', {method: 'POST', body: JSON.stringify(d)});
+    v.innerHTML = (r.stejna ? `<div class="st mrtvá">⚠ Stejný stream už má kamera „${esc(r.stejna.name)}“ (${esc(r.stejna.id)})</div>` : '') + (r.ok ? `<span class="st ${esc(r.status)}">✔ ${esc(r.status)}</span> · typ ${esc(r.type === 'snimek' && /holidayinfo\.cz/.test(document.getElementById('f_source').value) ? 'poslední snímek s posunem (holidayinfo)' : r.type)} · ${esc(r.resolution)} · ${r.fps} fps · ${esc(r.codec)} · start ${r.seconds} s` +
+      (r.thumb ? `<img src="${r.thumb}">` : '<div class="sed">náhled se nepovedl</div>') : `<span class="st mrtvá">✘ nejde</span><div class="sed">${esc(r.error)}</div>`);
+  } catch (e) { v.innerHTML = '<span class="st mrtvá">' + esc(e.message || e) + '</span>'; }
+  b.disabled = false;
+}
+// ROZPOZNEJ_ODKAZ_V1: vložený odkaz → typ, název, ID, země… a rovnou test
+async function rozpoznat(rucne) {
+  const src = document.getElementById('f_source').value.trim(), v = document.getElementById('vysl'), kv = document.getElementById('f_kamery');
+  if (!/^(https?|rtsps?):\/\//i.test(src)) { if (rucne) v.innerHTML = '<span class="st mrtvá">Vložte celý odkaz (https://… nebo rtsp://…)</span>'; return; }
+  v.innerHTML = '<span class="sed">Zjišťuji z odkazu…</span>'; kv.innerHTML = '';
+  try {
+    const r = await api('rozpoznej', {method: 'POST', body: JSON.stringify({source: src})});
+    const nastav = (p, x) => { if (x !== undefined && x !== null && x !== '' && (rucne || !document.getElementById('f_' + p).value || p === 'type' || p === 'source')) document.getElementById('f_' + p).value = x; };
+    nastav('source', r.source); nastav('type', r.type);
+    if (!puvodni) { nastav('name', r.name); nastav('id', r.id); nastav('category', r.category); if (r.country) document.getElementById('f_country').value = r.country; }
+    if (r.kamery && r.kamery.length > 1) {
+      // HOLIDAYINFO_SNIMEK_V1: všechny kamery střediska v provozu (video i jen obrázek) + přidat všechny najednou
+      const akt = (r.source.match(/camid=(\d+)/) || [])[1], nove = r.kamery.filter(k => !k.uz_je);
+      kv.innerHTML = `Kamery v tomto středisku (${r.kamery.length}): <select id="f_kamsel">` + r.kamery.map(k => `<option value="${esc(k.camid)}"${k.camid === akt ? ' selected' : ''}>${esc(k.name)} – ${k.video ? 'video' : 'snímek s posunem'}${k.uz_je ? ' (už je)' : ''}</option>`).join('') + '</select>'
+        + (nove.length && !puvodni ? ` <button type="button" class="btn" id="f_kamvse">➕ Přidat všechny nové (${nove.length})</button>` : '');
+      document.getElementById('f_kamsel').onchange = e => { document.getElementById('f_source').value = r.source.replace(/camid=\d+/, 'camid=' + e.target.value); document.getElementById('f_name').value = ''; document.getElementById('f_id').value = ''; rozpoznat(false); };
+      const bv = document.getElementById('f_kamvse');
+      if (bv) bv.onclick = () => pridatVsechnyHI(nove);
+    }
+    // STRANKA_ODKAZ_V1: zdroje nalezené na stránce (víc → výběr) a poznámka (dočasný odkaz převeden / nenalezen)
+    if (r.nalezeno && r.nalezeno.length > 1) {
+      kv.innerHTML = `Na stránce nalezeno (${r.nalezeno.length}): <select id="f_nalsel">` + r.nalezeno.map((k, i) => `<option value="${i}">${esc(k.popis)} – ${esc(k.source)}</option>`).join('') + '</select>';
+      document.getElementById('f_nalsel').onchange = e => { const k = r.nalezeno[+e.target.value]; document.getElementById('f_source').value = k.source; document.getElementById('f_type').value = k.type; otestovat(); };
+    }
+    if (r.poznamka) kv.innerHTML += (kv.innerHTML ? '<br>' : '') + '<span class="sed">' + esc(r.poznamka) + '</span>';
+    if (r.chyba) v.innerHTML = '<div class="sed">Název se nepodařilo zjistit (' + esc(r.chyba) + ') – doplňte ho.</div>';
+    await otestovat();
+  } catch (e) { v.innerHTML = '<span class="st mrtvá">' + esc(e.message || e) + '</span>'; }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const s = document.getElementById('f_source');
+  if (s) s.addEventListener('paste', () => setTimeout(() => rozpoznat(false), 50));
+});
+async function pridatVsechnyHI(kamery) {
+  const v = document.getElementById('vysl'), skup = document.getElementById('f_group').value.trim(), zeme = document.getElementById('f_country').value, kat = document.getElementById('f_category').value.trim() || 'hory';
+  if (!confirm(`Přidat ${kamery.length} kamer holidayinfo?\n\n` + kamery.map(k => '• ' + k.name + (k.video ? ' (video)' : ' (snímek s posunem)')).join('\n'))) return;
+  const ids = new Set(D.cams.map(c => c.id)); let ok = 0; const chyby = [], pridane = [];
+  for (const k of kamery) {
+    let id = k.id.slice(0, 40), n = 2; while (ids.has(id)) id = k.id.slice(0, 37) + '-' + n++;
+    ids.add(id);
+    v.innerHTML = `<span class="sed">Přidávám ${ok + chyby.length + 1}/${kamery.length}: ${esc(k.name)}…</span>`;
+    try {
+      await api('cams', {method: 'POST', body: JSON.stringify({id, name: k.name, source: k.source, type: 'holidayinfo', mode: 'auto', zobrazeni: document.getElementById('f_zobrazeni').value || 'auto', group: skup, country: zeme || 'CZ', category: kat, match: '', regex: '', headers: {}, enabled: true, i_tak: true})});
+      ok++; pridane.push(id);
+    } catch (e) { chyby.push(k.name + ': ' + (e.message || e)); }
+  }
+  if (pridane.length) fetch('api/check?id=' + encodeURIComponent(pridane.join(',')), {method: 'POST'}).catch(() => {});   // nové hned zkontrolovat
+  zavrit(); await nacti();
+  alert(`Přidáno ${ok} z ${kamery.length} kamer.` + (chyby.length ? '\n\nChyby:\n' + chyby.join('\n') : '') + '\n\nKontrola nových kamer běží na pozadí.');
+}
+function hledatId(id) { zavrit(); document.getElementById('fHledat').value = id; vykresli(1); }
+async function ulozit() {
+  try {
+    const d = formData(); d.puvodni_id = puvodni;
+    let r = await fetch('api/cams', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(d)});
+    if (r.status === 409) {                    // DUPLICITY_V1: stejný stream už má jiná kamera
+      const x = (await r.json()).stejna;
+      if (!confirm(`Stejný stream už má kamera „${x.name}“ (${x.id}).\n\nUložit i tak jako další kameru?`)) { hledatId(x.id); return; }
+      d.i_tak = true; await api('cams', {method: 'POST', body: JSON.stringify(d)});
+    } else if (r.status === 401) { location.href = 'login'; return; }
+    else if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || 'HTTP ' + r.status); }
+    zavrit(); nacti();
+  }
+  catch (e) { alert(e.message || e); }
+}
+async function oblibena(id) {
+  await api('cams/' + encodeURIComponent(id) + '/oblibena', {method: 'POST'});
+  const c = D.cams.find(x => x.id === id); if (c) c.oblibena = !c.oblibena;   // bez načítání celého seznamu
+  vykresli(window._strana || 1);
+}
+async function skrytZmeny(id) {
+  await api('zmeny/skryt', {method: 'POST', body: JSON.stringify(id ? {id} : {})});
+  if (id) delete D.zmeny[id]; else D.zmeny = {};
+  varovani(); dlazdice();
+}
+async function prepni(id) { await api('cams/' + encodeURIComponent(id) + '/prepnout', {method: 'POST'}); nacti(); }
+async function smaz(id) { if (confirm('Smazat kameru ' + id + '?')) { await api('cams/' + encodeURIComponent(id), {method: 'DELETE'}); nacti(); } }
+async function kontrola(id) {
+  try { await api('check' + (id ? '?id=' + encodeURIComponent(id) : ''), {method: 'POST'}); setTimeout(nacti, 800); }
+  catch (e) { alert(e.message || e); }
+}
+async function zastavitKontrolu() {
+  if (!confirm('Zastavit běžící kontrolu? Hotové výsledky zůstanou uložené, rozdělané kamery ještě doběhnou.')) return;
+  try { await api('check/stop', {method: 'POST'}); setTimeout(nacti, 300); }
+  catch (e) { alert(e.message || e); }
+}
+nacti();
+</script></body></html>
